@@ -21,11 +21,14 @@ const NAV_ITEMS = [
 
 
 function scrollToSection(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const section = document.getElementById(id);
+  section?.focus({ preventScroll: true });
+  section?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 export default function Home() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   useHeroReveal(rootRef);
@@ -36,6 +39,20 @@ export default function Home() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuToggleRef.current?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [menuOpen]);
 
   useLayoutEffect(() => {
     const context = gsap.context(() => {
@@ -49,6 +66,7 @@ export default function Home() {
   return (
     <div ref={rootRef} className="site-shell">
       <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
+        <a className="skip-link" href="#main-content">Skip to main content</a>
         <button className="mark-button" aria-label="Return to top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
           <BrandLogo alt="HSL Logo" />
         </button>
@@ -59,22 +77,35 @@ export default function Home() {
         </nav>
         <div className="header-actions">
           <ThemeToggle />
-          <button className="menu-toggle" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>
+          <button
+            ref={menuToggleRef}
+            className="menu-toggle"
+            type="button"
+            aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
-        <div className={`mobile-nav ${menuOpen ? "is-open" : ""}`}>
+        <nav
+          id="mobile-navigation"
+          className={`mobile-nav ${menuOpen ? "is-open" : ""}`}
+          aria-label="Mobile navigation"
+          aria-hidden={!menuOpen}
+        >
           {NAV_ITEMS.map((item) => (
             <button key={item.target} onClick={() => { setMenuOpen(false); scrollToSection(item.target); }}>{item.label}</button>
           ))}
           <div className="mobile-nav-actions">
             <ThemeToggle showLabel className="mobile-theme-toggle" />
           </div>
-        </div>
+        </nav>
       </header>
 
-      <main>
-        <section id="top" className="hero section-paper">
+      <main id="main-content" tabIndex={-1}>
+        <section id="top" className="hero section-paper" tabIndex={-1}>
           <img data-float="flyer" className="hero-character hero-character--flyer" src="/assets/pasted_file_3v62K1_image.webp" alt="" fetchPriority="high" decoding="async" />
           <img data-float="rocket" className="hero-character hero-character--rocket" src="/assets/rocketgirl.webp" alt="" fetchPriority="high" decoding="async" />
           <div className="hero-content">
@@ -91,7 +122,7 @@ export default function Home() {
           ))}
         </section>
 
-        <section id="about" className="about-section section-paper split-intro">
+        <section id="about" className="about-section section-paper split-intro" tabIndex={-1}>
           <div data-reveal>
             <p className="eyebrow">How we started</p>
             <h2>From two campus experiments to a lab of our own.</h2>
@@ -208,7 +239,7 @@ export default function Home() {
         {/* Dedicated Global Sponsors Marquee Section */}
         <SponsorsMarquee />
 
-        <section id="investors" className="investor-section section-paper">
+        <section id="investors" className="investor-section section-paper" tabIndex={-1}>
           <div className="investor-intro" data-reveal><p className="eyebrow">For investors & partners</p><h2>A vetted pipeline of investable founders.</h2><p>HSL runs a rigorous, university-backed incubation process — every founder in our portfolio has been through structured mentorship, product validation, and milestone review before they ever pitch. That means less noise, more signal.</p></div>
           <div className="investor-list" data-reveal>{[['University-backed', 'West Africa\'s first university-affiliated startup accelerator, with structured academic and industry partnerships through Covenant University.'], ['Full-stack talent pipeline', 'Every startup draws from our Creatives, Creators, Executors and Founders communities — no cold hiring, no outsourcing.'], ['Track record', '120+ startups incubated. 35+ active ventures. Consistent cohort-on-cohort growth.']].map(([title, copy]) => <article key={title}><h3>{title}</h3><p>{copy}</p></article>)}</div>
         </section>

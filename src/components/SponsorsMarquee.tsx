@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Sparkles } from "lucide-react";
 
 export interface SponsorLogo {
@@ -33,6 +33,7 @@ export function SponsorsMarquee({
 }: SponsorsMarqueeProps) {
   // Duplicate the list 3 times for completely seamless infinite loop
   const repeatedLogos = [...SPONSOR_LOGOS, ...SPONSOR_LOGOS, ...SPONSOR_LOGOS];
+  const [isPaused, setIsPaused] = useState(false);
 
   return (
     <section className={`sponsors-section ${className}`} aria-label="Our Global Sponsors">
@@ -46,9 +47,24 @@ export function SponsorsMarquee({
       </div>
 
       <div className="sponsors-marquee-container">
+        <button
+          className="marquee-toggle"
+          type="button"
+          aria-controls="sponsor-marquee-track"
+          onClick={() => setIsPaused((paused) => !paused)}
+        >
+          {isPaused ? "Play sponsor animation" : "Pause sponsor animation"}
+        </button>
+        <ul className="visually-hidden" aria-label="Sponsors">
+          {SPONSOR_LOGOS.map((sponsor) => <li key={sponsor.name}>{sponsor.name}</li>)}
+        </ul>
         {/* Single continuous line of logos */}
         <div className="marquee-track-wrapper">
-          <div className="marquee-track marquee-track--continuous">
+          <div
+            id="sponsor-marquee-track"
+            className={`marquee-track marquee-track--continuous ${isPaused ? "is-paused" : ""}`}
+            aria-hidden="true"
+          >
             {repeatedLogos.map((sponsor, idx) => (
               <div
                 key={`${sponsor.name}-${idx}`}
@@ -57,7 +73,7 @@ export function SponsorsMarquee({
               >
                 <img
                   src={sponsor.logo}
-                  alt={sponsor.name}
+                  alt=""
                   className="sponsor-img"
                   loading="lazy"
                 />
